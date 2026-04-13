@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>저장 정책 다이어그램 | 세션 파일 구조</title>
+<meta name="description" content="Claude Code 세션에서 생성/첨부되는 파일들의 저장 위치 정책 시각화">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",Roboto,sans-serif;background:#0f172a;color:#e2e8f0;line-height:1.6;-webkit-font-smoothing:antialiased;padding:20px 12px 60px}
+.wrap{max-width:980px;margin:0 auto}
+header{text-align:center;padding:20px 0 32px}
+header h1{font-size:24px;font-weight:800;color:#f1f5f9;margin-bottom:6px;letter-spacing:-.3px}
+header p{font-size:13px;color:#94a3b8}
+.legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 0;font-size:11px}
+.legend span{background:#1e293b;padding:4px 10px;border-radius:12px;color:#cbd5e1;border:1px solid #334155}
+
+/* Main tree container */
+.tree{background:#1e293b;border-radius:16px;padding:24px 20px;margin-bottom:20px;border:1px solid #334155;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.tree h2{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.tree h2::before{content:"";width:4px;height:18px;background:linear-gradient(180deg,#3b82f6,#8b5cf6);border-radius:2px}
+
+.node{font-family:"SF Mono","Menlo","Consolas",monospace;font-size:13px;line-height:1.9;padding:2px 0}
+.node.root{color:#fbbf24;font-weight:700;font-size:14px}
+.node .icon{display:inline-block;width:22px;text-align:center}
+.node.folder{color:#60a5fa;font-weight:600}
+.node.file{color:#a78bfa}
+.indent-1{padding-left:20px}
+.indent-2{padding-left:40px}
+.indent-3{padding-left:60px}
+.indent-4{padding-left:80px}
+.comment{color:#64748b;font-size:11px;margin-left:8px}
+
+/* Category cards */
+.grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:20px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+.card{background:#1e293b;border-radius:14px;padding:18px 16px;border:1px solid #334155;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;top:0;left:0;width:4px;height:100%}
+.card.c-blue::before{background:#3b82f6}
+.card.c-purple::before{background:#8b5cf6}
+.card.c-green::before{background:#10b981}
+.card.c-orange::before{background:#f59e0b}
+.card.c-pink::before{background:#ec4899}
+.card.c-red::before{background:#ef4444}
+.card.c-cyan::before{background:#06b6d4}
+.card.c-yellow::before{background:#eab308}
+.card h3{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.card .path{font-family:"SF Mono","Menlo",monospace;font-size:11px;color:#7dd3fc;background:#0f172a;padding:4px 8px;border-radius:6px;display:inline-block;margin:4px 0;word-break:break-all}
+.card ul{list-style:none;padding-left:0;font-size:12px;color:#cbd5e1;margin-top:8px}
+.card ul li{padding:3px 0;padding-left:12px;position:relative}
+.card ul li::before{content:"▸";color:#60a5fa;position:absolute;left:0;font-size:10px}
+.card .tag{display:inline-block;background:#334155;color:#cbd5e1;padding:2px 8px;border-radius:10px;font-size:10px;margin-right:4px;margin-top:4px}
+
+.flow{background:#1e293b;border-radius:14px;padding:20px;margin-bottom:20px;border:1px solid #334155}
+.flow h3{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:12px}
+.flow-step{display:flex;align-items:flex-start;gap:10px;padding:8px 0;font-size:12px;color:#cbd5e1}
+.flow-step .num{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:#3b82f6;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px}
+.flow-step .arrow{color:#64748b;margin:0 4px}
+
+.warn{background:#451a03;border:1px solid #92400e;border-radius:10px;padding:12px 14px;margin-top:14px;font-size:12px;color:#fbbf24}
+.warn strong{color:#fcd34d}
+
+footer{text-align:center;font-size:11px;color:#64748b;margin-top:32px;padding:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>📂 세션 파일 저장 정책</h1>
+<p>Claude Code 세션에서 생성/첨부되는 파일들이 어디에 저장되는지 한눈에</p>
+<div class="legend">
+<span>📅 2026-04-13 기준</span>
+<span>⚡ 자동 규칙 기반</span>
+</div>
+</header>
+
+<!-- Tree View -->
+<div class="tree">
+<h2>🌳 전체 트리 구조</h2>
+<div class="node root">📁 ~/Desktop/</div>
+<div class="node folder indent-1">├─ 📂 patasm_claudecode_001/ <span class="comment"># 세션 베이스</span></div>
+<div class="node indent-2">│  ├─ 📄 CLAUDE.md <span class="comment"># 핵심 규칙</span></div>
+<div class="node indent-2">│  ├─ 📂 chat-logs/ <span class="comment"># 대화 로그 (일별)</span></div>
+<div class="node indent-2">│  ├─ 📂 ksm-logs/ <span class="comment"># 업무/개인 기록</span></div>
+<div class="node indent-2">│  │   ├─ ksm-logs.md</div>
+<div class="node indent-2">│  │   ├─ ksm-logs-wrk.md <span class="comment"># 업무기록</span></div>
+<div class="node indent-2">│  │   ├─ ksm-logs-self.md <span class="comment"># 개인기록</span></div>
+<div class="node indent-2">│  │   └─ 📂 ksm-imgs/ <span class="comment"># 중요 이미지 아카이브</span></div>
+<div class="node folder indent-2">│  ├─ 📂 scripts/ <span class="comment"># 모든 실행 스크립트</span></div>
+<div class="node indent-3">│  │   ├─ 📂 bots/ <span class="comment"># 봇 (mumuki, notion 등)</span></div>
+<div class="node indent-3">│  │   ├─ 📂 cron/ <span class="comment"># 크론 쉘 스크립트</span></div>
+<div class="node indent-3">│  │   ├─ 📂 scrapers/ <span class="comment"># 웹 스크래퍼 (qoo10 등)</span></div>
+<div class="node indent-3">│  │   ├─ 📂 configs/ <span class="comment"># 공용 설정 JSON</span></div>
+<div class="node indent-3">│  │   ├─ 📂 _archive/ <span class="comment"># 일회성 스크립트</span></div>
+<div class="node indent-3">│  │   ├─ 📂 _media/ <span class="comment"># 사진/음성/영상</span></div>
+<div class="node indent-3">│  │   └─ 📂 _docs/ <span class="comment"># PDF/docx 문서</span></div>
+<div class="node folder indent-2">│  └─ 📂 temp-projects/ <span class="comment"># 가벼운 배포 프로젝트</span></div>
+<div class="node indent-3">│      ├─ 📂 cartier-necklace/ (GitHub)</div>
+<div class="node indent-3">│      ├─ 📂 cheonho-jewelry/ (GitHub)</div>
+<div class="node indent-3">│      └─ 📂 청구서_BMSJ_지급/</div>
+<div class="node folder indent-1">├─ 📂 projects/ <span class="comment"># 대형 앱 (세션 분리)</span></div>
+<div class="node indent-2">│  └─ 📂 inventory-erp/ (Next.js)</div>
+<div class="node folder indent-1">└─ 📁 ~/.claude/ <span class="comment"># Claude 전용</span></div>
+<div class="node indent-2">   ├─ 📂 channels/telegram/inbox/ <span class="comment"># 📸 텔레그램 첨부 자동 저장</span></div>
+<div class="node indent-2">   ├─ 📂 projects/.../memory/ <span class="comment"># 🧠 메모리 파일</span></div>
+<div class="node indent-2">   └─ 📂 LaunchAgents/ <span class="comment"># launchd 서비스 정의</span></div>
+<div class="node folder indent-1">└─ 📁 ~/bots/ <span class="comment"># 실제 실행본 (launchd)</span></div>
+<div class="node indent-2">   ├─ 📂 mumuki/ <span class="comment"># 운영 중인 무무키 봇</span></div>
+<div class="node indent-2">   └─ 📂 kipris/ <span class="comment"># KIPRIS 설정</span></div>
+</div>
+
+<!-- Category Cards -->
+<div class="grid">
+
+<div class="card c-blue">
+<h3>🐍 파이썬/쉘 스크립트</h3>
+<div class="path">scripts/bots/{이름}/</div>
+<ul>
+<li>지속 실행 봇 → bots/</li>
+<li>크론 쉘 → cron/</li>
+<li>웹 스크래퍼 → scrapers/</li>
+<li>일회성 실험 → _archive/</li>
+</ul>
+<div style="margin-top:8px">
+<span class="tag">.py</span><span class="tag">.sh</span><span class="tag">.js</span>
+</div>
+</div>
+
+<div class="card c-purple">
+<h3>⚙️ 설정·데이터</h3>
+<div class="path">스크립트와 같은 폴더 (co-location)</div>
+<ul>
+<li>봇별 config는 봇 폴더 내부에</li>
+<li>공용 설정만 scripts/configs/</li>
+<li>스크립트 SCRIPT_DIR 참조 유지</li>
+</ul>
+<div style="margin-top:8px">
+<span class="tag">.json</span><span class="tag">.env</span><span class="tag">.yaml</span>
+</div>
+</div>
+
+<div class="card c-green">
+<h3>📋 로그 파일</h3>
+<div class="path">해당 스크립트 폴더 내부</div>
+<ul>
+<li>mumuki_sales_bot.log</li>
+<li>cron_news.log</li>
+<li>스크립트마다 고유 .log 파일</li>
+</ul>
+<div style="margin-top:8px">
+<span class="tag">.log</span>
+</div>
+</div>
+
+<div class="card c-orange">
+<h3>🌐 웹페이지 / 정적 사이트</h3>
+<div class="path">temp-projects/{프로젝트명}/</div>
+<ul>
+<li>GitHub Pages 자동 배포</li>
+<li>로컬 삭제 후 clone으로 복구 가능</li>
+<li>패스TM0809 계정 연동</li>
+</ul>
+<div style="margin-top:8px">
+<span class="tag">HTML</span><span class="tag">CSS</span><span class="tag">정적</span>
+</div>
+</div>
+
+<div class="card c-pink">
+<h3>📦 대형 애플리케이션</h3>
+<div class="path">~/Desktop/projects/{이름}/</div>
+<ul>
+<li>Next.js · React · Supabase 등</li>
+<li>세션 폴더와 분리하여 관리</li>
+<li>독립 Git 리포지토리</li>
+</ul>
+<div style="margin-top:8px">
+<span class="tag">Next.js</span><span class="tag">React</span><span class="tag">Supabase</span>
+</div>
+</div>
+
+<div class="card c-red">
+<h3>📝 업무·개인 기록</h3>
+<div class="path">ksm-logs/</div>
+<ul>
+<li>ㄱㄹ → ksm-logs.md</li>
+<li>ㄱㄹㅇ → ksm-logs-wrk.md</li>
+<li>ㅍㅍ → ksm-logs-self.md</li>
+<li>중요 이미지 → ksm-imgs/</li>
+</ul>
+<div style="margin-top:8px">
+<span class="tag">트리거 기반</span>
+</div>
+</div>
+
+<div class="card c-cyan">
+<h3>💬 대화 로그</h3>
+<div class="path">chat-logs/</div>
+<ul>
+<li>YYYY-MM-DD.md (상세 로그)</li>
+<li>summary-YYYY-MM-DD.md (요약)</li>
+<li>매일 자동 생성</li>
+</ul>
+<div style="margin-top:8px">
+<span class="tag">자동</span>
+</div>
+</div>
+
+<div class="card c-yellow">
+<h3>🧠 기억 파일 (Memory)</h3>
+<div class="path">~/.claude/projects/.../memory/</div>
+<ul>
+<li>MEMORY.md (인덱스)</li>
+<li>feedback_*.md (규칙)</li>
+<li>user_role.md (프로필)</li>
+<li>세션 간 영속 보존</li>
+</ul>
+<div style="margin-top:8px">
+<span class="tag">영속</span>
+</div>
+</div>
+
+</div>
+
+<!-- Photo flow -->
+<div class="flow">
+<h3>📸 텔레그램 사진·스크린샷 첨부 흐름</h3>
+<div class="flow-step"><div class="num">1</div><div>텔레그램에서 사진 첨부 <span class="arrow">→</span> 서버 전송</div></div>
+<div class="flow-step"><div class="num">2</div><div>MCP 플러그인이 이미지를 <code style="background:#0f172a;padding:2px 6px;border-radius:4px;color:#7dd3fc">~/.claude/channels/telegram/inbox/</code> 에 자동 저장</div></div>
+<div class="flow-step"><div class="num">3</div><div>파일명: <code style="background:#0f172a;padding:2px 6px;border-radius:4px;color:#a78bfa">{timestamp}-{file_id}.jpg</code> 형식</div></div>
+<div class="flow-step"><div class="num">4</div><div>Claude가 Read 도구로 읽어 분석</div></div>
+<div class="flow-step"><div class="num">5</div><div>중요 이미지는 필요 시 <code style="background:#0f172a;padding:2px 6px;border-radius:4px;color:#7dd3fc">ksm-logs/ksm-imgs/</code> 또는 <code style="background:#0f172a;padding:2px 6px;border-radius:4px;color:#7dd3fc">scripts/_media/</code> 에 수동 복사</div></div>
+
+<div class="warn">
+⚠️ <strong>주의:</strong> inbox는 자동 삭제되지 않아 누적됩니다 (현재 약 105개, 12MB). 민감 이미지(계약서, 신분증 등)는 주기적 삭제 권장. 필요 시 30일 초과 이미지 자동 정리 스크립트 구축 가능.
+</div>
+</div>
+
+<!-- Special paths -->
+<div class="tree">
+<h2>🔑 기억해둘 특수 경로</h2>
+<div class="node file">🤖 실행 중인 봇 (launchd): <span style="color:#7dd3fc">~/bots/mumuki/</span></div>
+<div class="node file">🔐 launchd 서비스: <span style="color:#7dd3fc">~/Library/LaunchAgents/com.patasm.*</span></div>
+<div class="node file">🗝 API 키 (KIPRIS): <span style="color:#7dd3fc">~/bots/kipris/config.json</span></div>
+<div class="node file">📬 Telegram 첨부: <span style="color:#7dd3fc">~/.claude/channels/telegram/inbox/</span></div>
+<div class="node file">🧠 메모리 인덱스: <span style="color:#7dd3fc">~/.claude/projects/.../memory/MEMORY.md</span></div>
+</div>
+
+<footer>
+<p>© 2026 세션 저장 정책 다이어그램 v1 · 패스TM</p>
+<p style="opacity:.7;margin-top:4px">구조 변경 시 이 페이지도 업데이트 예정</p>
+</footer>
+</div>
+</body>
+</html>
